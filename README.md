@@ -25,7 +25,8 @@ probability lies in **[0.35, 0.50]** become class 2:
 
 The upper bound keeps anyone the baseline would already call "cancer" out of the group.
 0.30 made the band too wide (many clearly healthy patients) and 0.40 left too few to learn
-from, so 0.35 was used. Code: [`src/bcxai/borderline.py`](src/bcxai/borderline.py).
+from, so 0.35 was used for the SVM and XGBoost models and the robustness runs. The
+neural network's three-class run used 0.30 (see the note under the results). Code: [`src/bcxai/borderline.py`](src/bcxai/borderline.py).
 
 ## Results
 
@@ -45,20 +46,23 @@ from, so 0.35 was used. Code: [`src/bcxai/borderline.py`](src/bcxai/borderline.p
 | Linear SVM | majority class downsampled | 0.62 | 0.80 | 0.45 | 0.40 |
 | XGBoost | imbalanced | 0.81 | 0.95 | 0.28 | 0.69 |
 | XGBoost | majority class downsampled | 0.69 | 0.75 | **0.61** | 0.76 |
-| Neural network | class weights | 0.76 | 0.83 | 0.38 | **0.98** |
+| Neural network | class weights, band [0.30, 0.50]* | 0.76 | 0.83 | 0.38 | **0.98** |
+
+\* This run used the wider [0.30, 0.50] borderline band (126,522 borderline records instead
+of 80,775), so its borderline recall is not directly comparable with the other rows.
 
 What we took from it:
 
 * **XGBoost is the most balanced model**: the best binary F1, and after downsampling the best three-class trade-off.
-* **The neural network is the most aggressive about recall**: 87% of cancer cases caught in the binary task, and almost every borderline patient (98%) identified. Many cancer cases it misses land in the borderline class rather than "healthy", which is the safer mistake.
+* **The neural network is the most aggressive about recall**: 87% of cancer cases caught in the binary task, and almost every borderline patient (98%) identified, with the wider 0.30 band. Many cancer cases it misses land in the borderline class rather than "healthy", which is the safer mistake.
 * **A linear model struggles with the three-class problem.** The SVM's cancer recall drops to 0.19 on imbalanced data.
 * **The explanations agree across models.** Biopsy history, age and BMI drive the tree and neural models; hormone replacement therapy is the strongest signal for the SVM.
 
-![ANN confusion matrix, three classes](results/figures/ann_confusion_matrix_3class.png)
+![ANN confusion matrix, three classes, borderline band 0.30 to 0.50](results/figures/ann_confusion_matrix_3class.png)
 
 **Robustness.** Retraining the network with different seeds (fresh stratified splits, class
 weights recomputed on training data only) gives binary recall **0.882 ± 0.009** over five seeds
-and multiclass macro recall **0.755 ± 0.001** over three
+and multiclass macro recall **0.755 ± 0.001** over three, with the standard 0.35 band
 ([notebook 05](notebooks/05_ann_robustness_multiple_seeds.ipynb)).
 
 ## Data
